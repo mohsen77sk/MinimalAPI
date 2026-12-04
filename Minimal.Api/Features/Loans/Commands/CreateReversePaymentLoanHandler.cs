@@ -56,7 +56,7 @@ public class CreateReversePaymentLoanHandler : IRequestHandler<CreateReversePaym
             .ThenInclude(x => x.AccountDetail)
             .Include(x => x.Allocations)
             .ThenInclude(a => a.Installment)
-            .FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
+            .FirstOrDefaultAsync(x => x.Id == request.Id && x.LoanId == loan.Id, cancellationToken);
         if (payment is null)
         {
             throw new NotFoundException(_localizer.GetString("notFoundPayment").Value);

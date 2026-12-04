@@ -133,10 +133,10 @@ public class CreateAccountTransactionHandler : IRequestHandler<CreateAccountTran
 
         return new AccountTransactionGetDto
         {
-            Id = documentToAdd.DocumentItems.First(di => di.AccountDetail?.AccountId == sourceAccount.AccountDetail.Id).Id,
+            Id = documentToAdd.DocumentItems.First(di => di.AccountDetailId == sourceAccount.AccountDetail.Id).Id,
             Code = documentToAdd.Code,
-            Credit = documentToAdd.DocumentItems.Where(di => di.AccountDetail?.AccountId == sourceAccount.AccountDetail.Id).Sum(di => di.Credit),
-            Debit = documentToAdd.DocumentItems.Where(di => di.AccountDetail?.AccountId == sourceAccount.AccountDetail.Id).Sum(di => di.Debit),
+            Credit = documentToAdd.DocumentItems.Where(di => di.AccountDetailId == sourceAccount.AccountDetail.Id).Sum(di => di.Credit),
+            Debit = documentToAdd.DocumentItems.Where(di => di.AccountDetailId == sourceAccount.AccountDetail.Id).Sum(di => di.Debit),
             Date = documentToAdd.Date,
             Note = documentToAdd.Note,
         };

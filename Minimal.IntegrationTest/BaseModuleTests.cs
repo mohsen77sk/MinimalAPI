@@ -43,7 +43,7 @@ public class BaseModuleTests
         {
             FirstName = "First name",
             LastName = "Last name",
-            NationalCode = "1234567890",
+            NationalCode = Random.Shared.Next(1_000_000_000, 2_000_000_000).ToString(),
             Gender = GenderEnum.Other,
             Birthday = new DateTimeOffset(1990, 1, 1, 0, 0, 0, TimeSpan.Zero),
             Note = "Test create person",

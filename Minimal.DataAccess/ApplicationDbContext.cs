@@ -37,39 +37,39 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<DocumentArticle> DocumentArticles { set; get; } = default!;
     #endregion BaseClass
 
-    public async Task BeginTransactionAsync()
+    public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (_currentTransaction is not null)
         {
             return;
         }
 
-        _currentTransaction = await Database.BeginTransactionAsync();
+        _currentTransaction = await Database.BeginTransactionAsync(cancellationToken);
     }
 
-    public async Task CommitTransactionAsync()
+    public async Task CommitTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (_currentTransaction is null)
         {
             return;
         }
 
-        await _currentTransaction.CommitAsync();
+        await _currentTransaction.CommitAsync(cancellationToken);
 
-        _currentTransaction.Dispose();
+        await _currentTransaction.DisposeAsync();
         _currentTransaction = null;
     }
 
-    public async Task RollbackTransaction()
+    public async Task RollbackTransactionAsync(CancellationToken cancellationToken = default)
     {
         if (_currentTransaction is null)
         {
             return;
         }
 
-        await _currentTransaction.RollbackAsync();
+        await _currentTransaction.RollbackAsync(cancellationToken);
 
-        _currentTransaction.Dispose();
+        await _currentTransaction.DisposeAsync();
         _currentTransaction = null;
     }
 

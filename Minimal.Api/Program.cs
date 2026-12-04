@@ -6,7 +6,7 @@ builder.Services.AddApplicationServices(builder.Configuration);
 
 var app = builder.Build();
 app.ConfigureApplication();
-app.ConfigureDatabase();
+await app.ConfigureDatabaseAsync();
 
 app.Run();
 

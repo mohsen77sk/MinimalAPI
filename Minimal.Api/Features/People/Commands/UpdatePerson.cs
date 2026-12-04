@@ -1,10 +1,11 @@
 using MediatR;
+using Minimal.Api.Contracts;
 using Minimal.Api.Features.People.Models;
 using Minimal.Domain;
 
 namespace Minimal.Api.Features.People.Commands;
 
-public class UpdatePerson : IRequest<PersonGetDto>
+public class UpdatePerson : IRequest<PersonGetDto>, ITransactionalRequest
 {
     public int Id { get; set; }
     public string FirstName { get; set; } = string.Empty;

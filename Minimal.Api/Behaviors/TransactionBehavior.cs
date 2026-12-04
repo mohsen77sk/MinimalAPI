@@ -1,4 +1,5 @@
 using MediatR;
+using Minimal.Api.Contracts;
 using Minimal.DataAccess;
 
 namespace Minimal.Api.Behaviors;
@@ -16,21 +17,23 @@ public class TransactionBehavior<TRequest, TResponse> : IPipelineBehavior<TReque
 
     public async Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
     {
+        if (request is not ITransactionalRequest)
+        {
+            return await next();
+        }
+
         try
         {
-            _logger.LogInformation("Request: {request}", request);
-
-            await _context.BeginTransactionAsync();
+            await _context.BeginTransactionAsync(cancellationToken);
             var response = await next();
-            await _context.CommitTransactionAsync();
+            await _context.CommitTransactionAsync(cancellationToken);
 
             return response;
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            _logger.LogError("Request failed: Rolling back all the changes made to the Context");
-
-            await _context.RollbackTransaction();
+            _logger.LogError(exception, "Request {Request} failed. Rolling back the transaction.", request);
+            await _context.RollbackTransactionAsync(CancellationToken.None);
             throw;
         }
     }

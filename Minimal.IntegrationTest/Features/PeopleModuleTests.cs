@@ -8,6 +8,7 @@ using Minimal.Api.Features.People.Models;
 
 namespace Minimal.IntegrationTest.Features;
 
+[Collection("Integration tests")]
 public class PeopleModuleTests : BaseModuleTests
 {
     public PeopleModuleTests(TestWebApplicationFactory<Program> factory) : base(factory)

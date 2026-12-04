@@ -8,6 +8,7 @@ using Minimal.Api.Features.Accounts.Models;
 
 namespace Minimal.IntegrationTest.Features;
 
+[Collection("Integration tests")]
 public class AccountModuleTests : BaseModuleTests
 {
     public AccountModuleTests(TestWebApplicationFactory<Program> factory) : base(factory)

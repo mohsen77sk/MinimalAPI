@@ -9,7 +9,7 @@ using Minimal.IntegrationTest.Helpers;
 
 namespace Minimal.IntegrationTest;
 
-public class BaseModuleTests : IClassFixture<TestWebApplicationFactory<Program>>
+public class BaseModuleTests
 {
     protected readonly TestWebApplicationFactory<Program> _factory;
     protected readonly HttpClient _httpClient;

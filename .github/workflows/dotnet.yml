@@ -14,24 +14,40 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
 
-    strategy:
-      matrix:
-        dotnet-version: ["9.0.x"]
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: Test_password123!
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Test_password123!' -C -Q 'SELECT 1' || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+          --health-start-period 30s
+    env:
+      TEST_SQLSERVER_CONNECTION_STRING: "Server=localhost,1433;Database=minimal_TestDB;User Id=sa;Password=Test_password123!;Encrypt=True;TrustServerCertificate=True"
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET ${{ matrix.dotnet-version }}
+      - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: ${{ matrix.dotnet-version }}
+          dotnet-version: "10.0.x"
 
       - name: Restore dependencies
-        run: dotnet restore ./Minimal.Api/Minimal.Api.csproj
+        run: dotnet restore ./MinimalAPI.sln
 
       - name: Build
-        run: dotnet build ./Minimal.Api/Minimal.Api.csproj -c Release --no-restore
+        run: dotnet build ./MinimalAPI.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test ./MinimalAPI.sln -c Release --no-build --no-restore
 
       - name: Publish
         run: dotnet publish ./Minimal.Api/Minimal.Api.csproj -c Release -o ./publish -r win-x64

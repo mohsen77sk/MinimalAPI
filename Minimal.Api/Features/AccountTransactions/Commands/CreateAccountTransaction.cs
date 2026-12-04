@@ -1,9 +1,10 @@
 using MediatR;
+using Minimal.Api.Contracts;
 using Minimal.Api.Features.AccountTransactions.Models;
 
 namespace Minimal.Api.Features.AccountTransactions.Commands;
 
-public class CreateAccountTransaction : IRequest<AccountTransactionGetDto>
+public class CreateAccountTransaction : IRequest<AccountTransactionGetDto>, ITransactionalRequest
 {
     public int SourceAccountId { get; set; }
     public int? DestinationAccountId { get; set; }

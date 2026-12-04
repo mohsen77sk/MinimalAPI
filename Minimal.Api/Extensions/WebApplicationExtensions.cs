@@ -16,6 +16,8 @@ public static class WebApplicationExtensions
             throw new ArgumentNullException(nameof(app));
         }
 
+        app.UseMiddleware<ErrorHandlerMiddleware>();
+
         var supportedCultures = new[] { "en", "fa" };
         var localizationOptions = new RequestLocalizationOptions()
             .SetDefaultCulture(supportedCultures[0])
@@ -41,23 +43,21 @@ public static class WebApplicationExtensions
 
         app.UseAuthentication();
         app.UseAuthorization();
-
-        app.UseMiddleware<ErrorHandlerMiddleware>();
     }
 
-    public async static void ConfigureDatabase(this WebApplication app)
+    public static async Task ConfigureDatabaseAsync(this WebApplication app)
     {
         if (app == null)
         {
             throw new ArgumentNullException(nameof(app));
         }
 
-        using (var scope = app.Services.CreateScope())
+        await using (var scope = app.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             if (context.Database.IsSqlServer())
             {
-                context.Database.Migrate();
+                await context.Database.MigrateAsync(app.Lifetime.ApplicationStopping);
             }
 
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();

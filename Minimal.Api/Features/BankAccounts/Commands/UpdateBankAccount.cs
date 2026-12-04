@@ -1,9 +1,10 @@
 using MediatR;
+using Minimal.Api.Contracts;
 using Minimal.Api.Features.BankAccounts.Models;
 
 namespace Minimal.Api.Features.BankAccounts.Commands;
 
-public class UpdateBankAccount : IRequest<BankAccountGetDto>
+public class UpdateBankAccount : IRequest<BankAccountGetDto>, ITransactionalRequest
 {
     public int Id { get; set; }
     public int PersonId { get; set; }

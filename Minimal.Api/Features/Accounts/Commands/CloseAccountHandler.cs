@@ -64,24 +64,28 @@ public class CloseAccountHandler : IRequestHandler<CloseAccount, AccountGetDto>
             throw new ValidationException(nameof(request.CloseDate), _localizer.GetString("closingAccountDateIsBeforeTransaction").Value);
         }
 
-        var fiscalYear = await _context.GetCurrentFiscalYearAsync(cancellationToken);
-        var closeAccountDocumentType = await _context.GetDocumentTypeByCodeAsync("11", cancellationToken);
-        var bankAccountSubsid = await _context.GetBankAccountAsync(cancellationToken);
-        var accountAccountSubsid = await _context.GetAccountSubsidByCodeAsync(account.AccountType.Code, cancellationToken);
         var accountBalance = await _context.GetAccountDetailBalanceAsync(account.AccountDetail.Id, cancellationToken);
 
-        var documentToAdd = new AccountingDocumentBuilder(fiscalYear, closeAccountDocumentType, request.CloseDate)
-            .Debit(accountBalance, accountAccountSubsid, account.AccountDetail)
-            .Credit(accountBalance, bankAccountSubsid)
-            .Build();
-
-        var validation = _documentValidator.ValidateDocument(documentToAdd);
-        if (!validation.IsValid)
+        if (accountBalance != 0)
         {
-            throw new ErrorException(validation.ErrorMessage);
-        }
+            var fiscalYear = await _context.GetCurrentFiscalYearAsync(cancellationToken);
+            var closeAccountDocumentType = await _context.GetDocumentTypeByCodeAsync("11", cancellationToken);
+            var bankAccountSubsid = await _context.GetBankAccountAsync(cancellationToken);
+            var accountAccountSubsid = await _context.GetAccountSubsidByCodeAsync(account.AccountType.Code, cancellationToken);
 
-        _context.Documents.Add(documentToAdd);
+            var documentToAdd = new AccountingDocumentBuilder(fiscalYear, closeAccountDocumentType, request.CloseDate)
+                .Debit(accountBalance, accountAccountSubsid, account.AccountDetail)
+                .Credit(accountBalance, bankAccountSubsid)
+                .Build();
+
+            var validation = _documentValidator.ValidateDocument(documentToAdd);
+            if (!validation.IsValid)
+            {
+                throw new ErrorException(validation.ErrorMessage);
+            }
+
+            _context.Documents.Add(documentToAdd);
+        }
 
         account.CloseDate = request.CloseDate;
         account.IsActive = false;

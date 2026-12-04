@@ -1,9 +1,10 @@
 using MediatR;
+using Minimal.Api.Contracts;
 using Minimal.Api.Features.Loans.Models;
 
 namespace Minimal.Api.Features.Loans.Commands;
 
-public class CreateLoan : IRequest<LoanGetDto>
+public class CreateLoan : IRequest<LoanGetDto>, ITransactionalRequest
 {
     public int AccountId { get; set; }
     public int LoanTypeId { get; set; }

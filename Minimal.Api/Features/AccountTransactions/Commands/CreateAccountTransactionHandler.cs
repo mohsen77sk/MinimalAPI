@@ -55,9 +55,11 @@ public class CreateAccountTransactionHandler : IRequestHandler<CreateAccountTran
 
         if (request.TransactionType != TransactionTypeEnum.Deposit)
         {
-            var balance = await _context.GetAccountDetailBalanceAsync(sourceAccount.AccountDetail.Id, cancellationToken);
-
-            if (balance < request.Amount)
+            if (!await CanDebitAmountWithoutNegativeBalanceAsync(
+                    sourceAccount.AccountDetail.Id,
+                    request.Date,
+                    request.Amount,
+                    cancellationToken))
             {
                 throw new ValidationException(nameof(request.Amount), _localizer.GetString("transactionAmountBiggerThanBalance").Value);
             }
@@ -140,5 +142,46 @@ public class CreateAccountTransactionHandler : IRequestHandler<CreateAccountTran
             Date = documentToAdd.Date,
             Note = documentToAdd.Note,
         };
+    }
+
+    private async Task<bool> CanDebitAmountWithoutNegativeBalanceAsync(
+        int accountDetailId,
+        DateTimeOffset transactionDate,
+        decimal amount,
+        CancellationToken cancellationToken)
+    {
+        var balanceAtTransactionDate = await _context.DocumentArticles
+            .AsNoTracking()
+            .Where(article =>
+                article.AccountDetailId == accountDetailId &&
+                article.Document.Date <= transactionDate)
+            .SumAsync(article => article.Credit - article.Debit, cancellationToken);
+
+        if (balanceAtTransactionDate < amount)
+        {
+            return false;
+        }
+
+        var projectedBalance = balanceAtTransactionDate - amount;
+        var futureBalanceChanges = await _context.DocumentArticles
+            .AsNoTracking()
+            .Where(article =>
+                article.AccountDetailId == accountDetailId &&
+                article.Document.Date > transactionDate)
+            .GroupBy(article => article.Document.Date)
+            .OrderBy(group => group.Key)
+            .Select(group => group.Sum(article => article.Credit - article.Debit))
+            .ToListAsync(cancellationToken);
+
+        foreach (var balanceChange in futureBalanceChanges)
+        {
+            projectedBalance += balanceChange;
+            if (projectedBalance < 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

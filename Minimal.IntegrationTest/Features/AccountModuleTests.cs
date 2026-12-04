@@ -309,6 +309,102 @@ public class AccountModuleTests : BaseModuleTests
     }
 
     [Fact]
+    public async Task WithdrawalUsesBalanceAtItsTransactionDate()
+    {
+        var person = await CreateNewPerson();
+        int? accountId = null;
+
+        try
+        {
+            var account = await CreateAccountForTestAsync(person);
+            accountId = account.Id;
+            var firstWithdrawalDate = DateTimeOffset.UtcNow.AddDays(-1);
+            var laterDepositDate = DateTimeOffset.UtcNow.AddHours(-12);
+
+            var firstWithdrawal = await _httpClient.PostAsJsonAsync("/api/accountTransaction", new CreateAccountTransaction
+            {
+                SourceAccountId = account.Id,
+                TransactionType = TransactionTypeEnum.Withdrawal,
+                Date = firstWithdrawalDate,
+                Amount = 800
+            });
+            Assert.Equal(HttpStatusCode.OK, firstWithdrawal.StatusCode);
+
+            var laterDeposit = await _httpClient.PostAsJsonAsync("/api/accountTransaction", new CreateAccountTransaction
+            {
+                SourceAccountId = account.Id,
+                TransactionType = TransactionTypeEnum.Deposit,
+                Date = laterDepositDate,
+                Amount = 1000
+            });
+            Assert.Equal(HttpStatusCode.OK, laterDeposit.StatusCode);
+
+            var backdatedWithdrawal = await _httpClient.PostAsJsonAsync("/api/accountTransaction", new CreateAccountTransaction
+            {
+                SourceAccountId = account.Id,
+                TransactionType = TransactionTypeEnum.Withdrawal,
+                Date = firstWithdrawalDate.AddHours(6),
+                Amount = 500
+            });
+
+            await AssertValidationErrorAsync(backdatedWithdrawal, "Amount", null);
+
+            var balanceResponse = await _httpClient.GetAsync($"/api/account/{account.Id}/balance");
+            Assert.Equal(HttpStatusCode.OK, balanceResponse.StatusCode);
+            var balance = await balanceResponse.Content.ReadFromJsonAsync<AccountBalanceGetDto>();
+            Assert.NotNull(balance);
+            Assert.Equal(1200, balance.Balance);
+        }
+        finally
+        {
+            await CleanupAccountTestArtifactsAsync(accountId, [person.Id]);
+        }
+    }
+
+    [Fact]
+    public async Task BackdatedWithdrawalCannotMakeALaterBalanceNegative()
+    {
+        var person = await CreateNewPerson();
+        int? accountId = null;
+
+        try
+        {
+            var account = await CreateAccountForTestAsync(person);
+            accountId = account.Id;
+            var laterWithdrawalDate = DateTimeOffset.UtcNow.AddHours(-12);
+
+            var laterWithdrawal = await _httpClient.PostAsJsonAsync("/api/accountTransaction", new CreateAccountTransaction
+            {
+                SourceAccountId = account.Id,
+                TransactionType = TransactionTypeEnum.Withdrawal,
+                Date = laterWithdrawalDate,
+                Amount = 800
+            });
+            Assert.Equal(HttpStatusCode.OK, laterWithdrawal.StatusCode);
+
+            var backdatedWithdrawal = await _httpClient.PostAsJsonAsync("/api/accountTransaction", new CreateAccountTransaction
+            {
+                SourceAccountId = account.Id,
+                TransactionType = TransactionTypeEnum.Withdrawal,
+                Date = laterWithdrawalDate.AddHours(-6),
+                Amount = 300
+            });
+
+            await AssertValidationErrorAsync(backdatedWithdrawal, "Amount", null);
+
+            var balanceResponse = await _httpClient.GetAsync($"/api/account/{account.Id}/balance");
+            Assert.Equal(HttpStatusCode.OK, balanceResponse.StatusCode);
+            var balance = await balanceResponse.Content.ReadFromJsonAsync<AccountBalanceGetDto>();
+            Assert.NotNull(balance);
+            Assert.Equal(200, balance.Balance);
+        }
+        finally
+        {
+            await CleanupAccountTestArtifactsAsync(accountId, [person.Id]);
+        }
+    }
+
+    [Fact]
     public async Task AccountQueriesReturnNotFoundForUnknownIds()
     {
         Assert.Equal(HttpStatusCode.NotFound, (await _httpClient.GetAsync("/api/account/2147483647")).StatusCode);

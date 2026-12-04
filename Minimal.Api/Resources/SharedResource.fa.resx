@@ -177,6 +177,10 @@
     <value>حساب انتخاب شده غیر فعال است.</value>
     <comment/>
   </data>
+  <data name="accountHasActiveLoans" xml:space="preserve">
+    <value>این حساب دارای تسهیلات فعال است و امکان بستن آن وجود ندارد.</value>
+    <comment/>
+  </data>
   <data name="sourceAccountIsNotActive" xml:space="preserve">
     <value>حساب مبدا غیر فعال است.</value>
     <comment/>

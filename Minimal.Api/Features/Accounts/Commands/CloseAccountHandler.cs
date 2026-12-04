@@ -52,6 +52,11 @@ public class CloseAccountHandler : IRequestHandler<CloseAccount, AccountGetDto>
             throw new ErrorException(_localizer.GetString("accountIsNotActive").Value);
         }
 
+        if (await _context.Loans.AnyAsync(loan => loan.AccountId == account.Id && loan.IsActive, cancellationToken))
+        {
+            throw new ErrorException(_localizer.GetString("accountHasActiveLoans").Value);
+        }
+
         if (account.CreateDate >= request.CloseDate)
         {
             throw new ValidationException(nameof(request.CloseDate), _localizer.GetString("closingAccountDateIsBeforeOpeningDate").Value);

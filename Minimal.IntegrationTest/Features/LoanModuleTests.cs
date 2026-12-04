@@ -178,6 +178,73 @@ public class LoanModuleTests : BaseModuleTests
     }
 
     [Fact]
+    public async Task ActiveLoanPreventsAccountClosureUntilTheLoanIsSettled()
+    {
+        LoanTestContext? testContext = null;
+
+        try
+        {
+            testContext = await CreateLoanTestContextAsync();
+            var loan = await CreateLoanAsync(testContext);
+            var closeDate = DateTimeOffset.UtcNow;
+
+            var blockedCloseResponse = await _httpClient.PostAsJsonAsync("/api/account/close", new CloseAccount
+            {
+                Id = testContext.AccountId,
+                CloseDate = closeDate
+            });
+
+            Assert.Equal(HttpStatusCode.BadRequest, blockedCloseResponse.StatusCode);
+
+            var accountResponse = await _httpClient.GetAsync($"/api/account/{testContext.AccountId}");
+            Assert.Equal(HttpStatusCode.OK, accountResponse.StatusCode);
+            var account = await accountResponse.Content.ReadFromJsonAsync<AccountGetDto>();
+            Assert.NotNull(account);
+            Assert.True(account.IsActive);
+            Assert.Null(account.CloseDate);
+
+            var accountBalanceResponse = await _httpClient.GetAsync($"/api/account/{testContext.AccountId}/balance");
+            Assert.Equal(HttpStatusCode.OK, accountBalanceResponse.StatusCode);
+            var accountBalance = await accountBalanceResponse.Content.ReadFromJsonAsync<AccountBalanceGetDto>();
+            Assert.NotNull(accountBalance);
+            Assert.Equal(1000, accountBalance.Balance);
+
+            await CreatePaymentAsync(loan.Id, loan.Amount);
+
+            var loanResponse = await _httpClient.GetAsync($"/api/loan/{loan.Id}");
+            Assert.Equal(HttpStatusCode.OK, loanResponse.StatusCode);
+            var settledLoan = await loanResponse.Content.ReadFromJsonAsync<LoanGetDto>();
+            Assert.NotNull(settledLoan);
+            Assert.False(settledLoan.IsActive);
+
+            var closeAfterSettlementResponse = await _httpClient.PostAsJsonAsync("/api/account/close", new CloseAccount
+            {
+                Id = testContext.AccountId,
+                CloseDate = DateTimeOffset.UtcNow
+            });
+
+            Assert.Equal(HttpStatusCode.OK, closeAfterSettlementResponse.StatusCode);
+            var closedAccount = await closeAfterSettlementResponse.Content.ReadFromJsonAsync<AccountGetDto>();
+            Assert.NotNull(closedAccount);
+            Assert.False(closedAccount.IsActive);
+            Assert.NotNull(closedAccount.CloseDate);
+
+            var closedBalanceResponse = await _httpClient.GetAsync($"/api/account/{testContext.AccountId}/balance");
+            Assert.Equal(HttpStatusCode.OK, closedBalanceResponse.StatusCode);
+            var closedBalance = await closedBalanceResponse.Content.ReadFromJsonAsync<AccountBalanceGetDto>();
+            Assert.NotNull(closedBalance);
+            Assert.Equal(0, closedBalance.Balance);
+        }
+        finally
+        {
+            if (testContext is not null)
+            {
+                await CleanupLoanTestArtifactsAsync(testContext.Person.Id);
+            }
+        }
+    }
+
+    [Fact]
     public async Task CreatePaymentAllocatesAmountToInstallments()
     {
         LoanTestContext? testContext = null;
